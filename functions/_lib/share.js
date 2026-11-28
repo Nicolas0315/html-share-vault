@@ -156,11 +156,6 @@ export async function updateRecordPassword(record, password, now = new Date()) {
   };
 }
 
-export async function loadShareRecord(env, id) {
-  const raw = await env.HTML_SHARES.get(id);
-  return raw ? JSON.parse(raw) : null;
-}
-
 export async function isPasswordValid(record, password) {
   if (!record || typeof password !== "string") return false;
   const hash = await pbkdf2Hex(password, record.passwordSalt, record.passwordIterations || PASSWORD_ITERATIONS);
