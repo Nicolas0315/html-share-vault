@@ -44,12 +44,17 @@ test("preflight leak scanner catches local user paths, Tailscale IPs, and blocke
   const syntheticHex = "0123456789abcdef0123456789abcdef";
   const syntheticDigest = createHash("sha256").update(syntheticHex, "ascii").digest("hex");
   const customBlocked = new Set([syntheticDigest]);
+  const winUserSample = ["C:", "Users", "alice", "project"].join("\\");
+  const winSlashSample = ["C:", "Users", "alice", "project"].join("/");
+  const macUserSample = ["", "Users", "alice", "work"].join("/");
+  const publicSample = `${["C:", "Users", "Public", "docs"].join("\\")} and ${["", "Users", "Shared", "cache"].join("/")}`;
+  const tailscaleSample = `node ${["100", "101", "102", "103"].join(".")}`;
 
-  assert.equal(scanTextForLeaks("C:\\Users\\alice\\project", customBlocked).length, 1);
-  assert.equal(scanTextForLeaks("C:/Users/alice/project", customBlocked).length, 1);
-  assert.equal(scanTextForLeaks("/Users/alice/work", customBlocked).length, 1);
-  assert.equal(scanTextForLeaks("C:\\Users\\Public\\docs and /Users/Shared/cache", customBlocked).length, 0);
-  assert.equal(scanTextForLeaks("node 100.101.102.103", customBlocked).length, 1);
+  assert.equal(scanTextForLeaks(winUserSample, customBlocked).length, 1);
+  assert.equal(scanTextForLeaks(winSlashSample, customBlocked).length, 1);
+  assert.equal(scanTextForLeaks(macUserSample, customBlocked).length, 1);
+  assert.equal(scanTextForLeaks(publicSample, customBlocked).length, 0);
+  assert.equal(scanTextForLeaks(tailscaleSample, customBlocked).length, 1);
   assert.equal(scanTextForLeaks(`id=${syntheticHex.toUpperCase()}`, customBlocked).length, 1);
 });
 
