@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const LEAK_PATTERNS = [
-  { name: "windows-user-path", regex: /(?<![A-Za-z0-9_])[A-Za-z]:[/\\]Users[/\\](?!Public\b|Default\b)[A-Za-z0-9._-]+/ },
-  { name: "macos-user-path", regex: /(?<![A-Za-z0-9_:])\/Users\/(?!Shared\b)[A-Za-z0-9._-]+/ },
+  { name: "windows-user-path", regex: /(?<![A-Za-z0-9_])[A-Za-z]:[/\\]Users[/\\](?!Public(?![A-Za-z0-9._-])|Default(?![A-Za-z0-9._-]))[A-Za-z0-9._-]+/i },
+  { name: "macos-user-path", regex: /(?<![A-Za-z0-9_:])\/Users\/(?!Shared(?![A-Za-z0-9._-]))[A-Za-z0-9._-]+/ },
   { name: "tailscale-cgnat-ip", regex: /\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b/ },
   { name: "openai-key", regex: /sk-[A-Za-z0-9_-]{20,}/ },
   { name: "github-pat", regex: /ghp_[A-Za-z0-9_]{20,}/ }
@@ -46,13 +46,19 @@ test("preflight leak scanner catches local user paths, Tailscale IPs, and blocke
   const customBlocked = new Set([syntheticDigest]);
   const winUserSample = ["C:", "Users", "alice", "project"].join("\\");
   const winSlashSample = ["C:", "Users", "alice", "project"].join("/");
+  const winLowerSample = ["c:", "users", "alice", "project"].join("/");
+  const winPrefixedAccount = ["C:", "Users", "Public-alice", "docs"].join("\\");
   const macUserSample = ["", "Users", "alice", "work"].join("/");
-  const publicSample = `${["C:", "Users", "Public", "docs"].join("\\")} and ${["", "Users", "Shared", "cache"].join("/")}`;
+  const macPrefixedAccount = ["", "Users", "Shared-alice", "cache"].join("/");
+  const publicSample = `${["C:", "Users", "Public", "docs"].join("\\")} and ${["C:", "Users", "Default", "AppData"].join("\\")} and ${["", "Users", "Shared", "cache"].join("/")}`;
   const tailscaleSample = `node ${["100", "101", "102", "103"].join(".")}`;
 
   assert.equal(scanTextForLeaks(winUserSample, customBlocked).length, 1);
   assert.equal(scanTextForLeaks(winSlashSample, customBlocked).length, 1);
+  assert.equal(scanTextForLeaks(winLowerSample, customBlocked).length, 1);
+  assert.equal(scanTextForLeaks(winPrefixedAccount, customBlocked).length, 1);
   assert.equal(scanTextForLeaks(macUserSample, customBlocked).length, 1);
+  assert.equal(scanTextForLeaks(macPrefixedAccount, customBlocked).length, 1);
   assert.equal(scanTextForLeaks(publicSample, customBlocked).length, 0);
   assert.equal(scanTextForLeaks(tailscaleSample, customBlocked).length, 1);
   assert.equal(scanTextForLeaks(`id=${syntheticHex.toUpperCase()}`, customBlocked).length, 1);

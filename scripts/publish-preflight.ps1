@@ -14,8 +14,8 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "gitleaks failed" }
 
   $patterns = @(
-    '(?<![A-Za-z0-9_])[A-Za-z]:[/\\]Users[/\\](?!Public\b|Default\b)[A-Za-z0-9._-]+',
-    '(?<![A-Za-z0-9_:])/Users/(?!Shared\b)[A-Za-z0-9._-]+',
+    '(?<![A-Za-z0-9_])[A-Za-z]:[/\\]Users[/\\](?!Public(?![A-Za-z0-9._-])|Default(?![A-Za-z0-9._-]))[A-Za-z0-9._-]+',
+    '(?<![A-Za-z0-9_:])/Users/(?!Shared(?![A-Za-z0-9._-]))[A-Za-z0-9._-]+',
     '\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b',
     'sk-[A-Za-z0-9_-]{20,}',
     'ghp_[A-Za-z0-9_]{20,}'
